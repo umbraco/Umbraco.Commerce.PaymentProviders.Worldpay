@@ -66,6 +66,12 @@ namespace Umbraco.Commerce.PaymentProviders.Worldpay
             return ctx.Settings.ErrorUrl;
         }
 
+        // No Worldpay call is known that cancels an unpaid hosted-page payment. The form posts straight to
+        // Worldpay with no pre-registration, so no transaction id is held at reset time. Whether the old
+        // hosted page can still be paid after a reset isn't documented.
+        public override Task CloseOpenPaymentAsync(PaymentProviderContext<WorldpayBusinessGateway350Settings> ctx, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
         public override async Task<PaymentFormResult> GenerateFormAsync(PaymentProviderContext<WorldpayBusinessGateway350Settings> ctx, CancellationToken cancellationToken = default)
         {
             try
