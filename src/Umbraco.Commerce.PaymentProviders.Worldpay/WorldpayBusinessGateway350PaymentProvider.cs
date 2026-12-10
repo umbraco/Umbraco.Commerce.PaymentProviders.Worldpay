@@ -66,6 +66,12 @@ namespace Umbraco.Commerce.PaymentProviders.Worldpay
             return ctx.Settings.ErrorUrl;
         }
 
+        // No Worldpay call is known that cancels an unpaid hosted-page payment. The form posts straight to
+        // Worldpay with no pre-registration, so no transaction id is held at reset time. Whether the old
+        // hosted page can still be paid after a reset isn't documented.
+        public override Task CloseOpenPaymentAsync(PaymentProviderContext<WorldpayBusinessGateway350Settings> ctx, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
         public override async Task<PaymentFormResult> GenerateFormAsync(PaymentProviderContext<WorldpayBusinessGateway350Settings> ctx, CancellationToken cancellationToken = default)
         {
             try
@@ -134,7 +140,7 @@ namespace Umbraco.Commerce.PaymentProviders.Worldpay
 
                 if (!string.IsNullOrEmpty(ctx.Settings.Md5Secret))
                 {
-                    var orderSignature = Md5Helper.CreateMd5(ctx.Settings.Md5Secret + ":" + amount + ":" + currencyCode + ":" + ctx.Settings.InstallId + ":" + ctx.Order.OrderNumber);
+                    var orderSignature = CreateOrderSignature(ctx.Settings.Md5Secret, amount, currencyCode, ctx.Settings.InstallId, ctx.Order.OrderNumber);
 
                     orderDetails.Add("signature", orderSignature);
 
@@ -169,6 +175,13 @@ namespace Umbraco.Commerce.PaymentProviders.Worldpay
                 throw;
             }
         }
+
+        /// <summary>
+        /// The MD5 signature Worldpay checks the payment form against, with the default
+        /// signature fields <c>amount:currency:instId:cartId</c> after the secret.
+        /// </summary>
+        internal static string CreateOrderSignature(string md5Secret, string amount, string currencyCode, string installId, string cartId)
+            => Md5Helper.CreateMd5(md5Secret + ":" + amount + ":" + currencyCode + ":" + installId + ":" + cartId);
 
         public override async Task<OrderReference> GetOrderReferenceAsync(PaymentProviderContext<WorldpayBusinessGateway350Settings> context, CancellationToken cancellationToken = default)
         {
